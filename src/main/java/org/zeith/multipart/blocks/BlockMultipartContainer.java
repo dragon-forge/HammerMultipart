@@ -2,28 +2,21 @@ package org.zeith.multipart.blocks;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import net.minecraft.core.*;
+import net.minecraft.server.level.*;
+import net.minecraft.util.*;
 import net.minecraft.world.*;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.context.*;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.*;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.*;
@@ -46,8 +39,7 @@ import org.zeith.multipart.api.item.IMultipartPlacerItem;
 import org.zeith.multipart.client.MultipartEffects;
 import org.zeith.multipart.init.PartRegistries;
 import org.zeith.multipart.mixins.UseOnContextAccessor;
-import org.zeith.multipart.net.PacketSendLandingEffect;
-import org.zeith.multipart.net.PacketSendRunningEffect;
+import org.zeith.multipart.net.*;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -557,7 +549,7 @@ public class BlockMultipartContainer
 	protected void spawnDestroyParticles(Level level, Player player, BlockPos pos, BlockState state)
 	{
 		specifics:
-		if(player != null)
+		if(player != null && level.isClientSide())
 		{
 			var hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.NONE);
 			var pc = pc(level, hit.getBlockPos());
