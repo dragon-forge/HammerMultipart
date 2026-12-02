@@ -12,16 +12,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.zeith.hammerlib.api.forge.BlockAPI;
-import org.zeith.hammerlib.api.forge.ContainerAPI;
+import org.jetbrains.annotations.*;
+import org.zeith.hammerlib.api.forge.*;
 import org.zeith.hammerlib.api.tiles.IContainerTile;
 import org.zeith.hammerlib.tiles.TileSyncableTickable;
 import org.zeith.multipart.api.*;
 
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public class TileMultipartContainer
 		extends TileSyncableTickable
@@ -41,6 +38,12 @@ public class TileMultipartContainer
 	public void openContainer(Player player)
 	{
 		ContainerAPI.openContainerTile(player, this);
+	}
+	
+	@Override
+	public void notifyOfPartChange()
+	{
+		setChanged();
 	}
 	
 	@Override

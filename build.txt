@@ -1,10 +1,10 @@
 # Mod Info
-mod_version=21.0.2
+mod_version=21.1.3
 build_candidate=false
 
 # Mod dependencies (jei is not a requirement, but HammerLib is)
-hl_version=21.0.6
-# jei_version=15.2.0.22
+hl_version=21.1.32
+jei_version=19.70.0.469
 
 # Persistent mod info
 mod_id=hammermultipart
@@ -12,21 +12,13 @@ archive_name=HammerMultipart
 mod_name=HammerMultipart
 mod_description=Simple and powerful library to place multiple things in one block space.
 mod_authors=Zeitheron
-mod_license=All Rights Reserved
+mod_sources=https://www.curseforge.com/projects/884010 https://modrinth.com/project/9g6WlH2N
 mod_credits=None
 issue_tracker_url=https://github.com/dragon-forge/HammerMultipart/issues
 
 # Maven Info
+base_mod_package=org.zeith.multipart
 maven_group=org.zeith.multipart
-maven_url=file:///R:/
-
-# MC Info
-mc_version=1.21
-mc_range=[1.21,1.22)
-forge_version=21.0.14-beta
-forge_range=[21.0.14-beta,)
-javafml_range=[2.0,)
-mc_user=Zeitheron,63fa4c485b5640809727d5d59663e603
 
 # Misc Info
 java=21

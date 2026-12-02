@@ -9,4 +9,6 @@ public interface IPartContainerTile
 	void syncContainer(boolean force);
 	
 	void openContainer(Player player);
+	
+	void notifyOfPartChange();
 }

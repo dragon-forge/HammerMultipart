@@ -5,11 +5,8 @@ import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import org.apache.logging.log4j.LogManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.slf4j.*;
 import org.zeith.hammerlib.core.adapter.LanguageAdapter;
-import org.zeith.hammerlib.util.CommonMessages;
 import org.zeith.hammerlib.util.mcf.Resources;
 
 import static org.zeith.multipart.init.PartDefinitionsHM.*;
@@ -23,9 +20,8 @@ public class HammerMultipart
 	
 	public HammerMultipart(IEventBus modBus)
 	{
-		CommonMessages.printMessageOnIllegalRedistribution(HammerMultipart.class,
-				LogManager.getLogger(HammerMultipart.class), "HammerMultipart", "https://www.curseforge.com/minecraft/mc-mods/hammer-multipart"
-		);
+		GradleBuild.construct(getClass());
+		modBus.addListener(GradleBuild::fingerprint);
 		
 		LanguageAdapter.registerMod(MOD_ID);
 		modBus.addListener(this::commonSetup);

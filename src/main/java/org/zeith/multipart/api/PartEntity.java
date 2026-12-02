@@ -1,41 +1,33 @@
 package org.zeith.multipart.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.*;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.*;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.BlockCapability;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Range;
+import org.jetbrains.annotations.*;
 import org.zeith.hammerlib.api.io.NBTSerializationHelper;
 import org.zeith.hammerlib.util.java.tuples.Tuple2;
-import org.zeith.multipart.api.placement.PartPlacement;
-import org.zeith.multipart.api.placement.PartPos;
+import org.zeith.multipart.api.placement.*;
 import org.zeith.multipart.client.MultipartEffects;
 
 import javax.annotation.Nullable;
@@ -231,6 +223,11 @@ public abstract class PartEntity
 	public boolean isCollisionShapeDirty()
 	{
 		return isCollisionShapeDirty || cachedCollisionShape == null;
+	}
+	
+	public void setChanged()
+	{
+		container.setChanged();
 	}
 	
 	public IndexedVoxelShape getSelectionShape(Player player, BlockHitResult hit)

@@ -4,22 +4,18 @@ import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.*;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.zeith.multipart.api.placement.IConfiguredPartPlacer;
-import org.zeith.multipart.api.placement.PartPlacement;
+import org.apache.logging.log4j.*;
+import org.jetbrains.annotations.*;
+import org.zeith.multipart.api.placement.*;
 import org.zeith.multipart.client.IClientPartDefinitionExtensions;
 import org.zeith.multipart.init.PartRegistries;
 
@@ -60,6 +56,11 @@ public class PartContainer
 	{
 		this.pos = pos;
 		this.owner = owner;
+	}
+	
+	public void setChanged()
+	{
+		owner.notifyOfPartChange();
 	}
 	
 	public Optional<PartEntity> simulatePlacePart(@NotNull PartDefinition def, @Nullable IConfiguredPartPlacer placer, @NotNull PartPlacement placement)
@@ -164,9 +165,9 @@ public class PartContainer
 	public @NotNull <T, C> Optional<T> getCapability(@NotNull BlockCapability<T, C> cap, @Nullable C side)
 	{
 		return parts().stream().map(pe -> pe.getCapability(cap, side))
-				.filter(Optional::isPresent)
-				.findFirst()
-				.orElseGet(Optional::empty);
+		              .filter(Optional::isPresent)
+		              .findFirst()
+		              .orElseGet(Optional::empty);
 	}
 	
 	public void refreshTicking()
@@ -188,6 +189,7 @@ public class PartContainer
 	{
 		parts.put(placement, part);
 		refreshTicking();
+		owner.notifyOfPartChange();
 		
 		if(FMLEnvironment.dist == Dist.CLIENT)
 			applyRender(placement, part);
@@ -261,6 +263,7 @@ public class PartContainer
 		{
 			refreshTicking();
 			markForSync();
+			owner.notifyOfPartChange();
 		}
 		return mod;
 	}
@@ -275,6 +278,7 @@ public class PartContainer
 		{
 			updateLightLevel();
 			updateRedstone();
+			owner.notifyOfPartChange();
 		}
 	}
 	
@@ -448,20 +452,20 @@ public class PartContainer
 		double iwx = this.pos.getX(), iwy = this.pos.getY(), iwz = this.pos.getZ();
 		final var lpos = hitPos.subtract(iwx, iwy, iwz);
 		return parts.entrySet()
-				.stream()
-				.filter(e -> e.getValue()
-						.getShape()
-						.toAabbs()
-						.stream()
-						.anyMatch(a -> a.inflate(0.0000001D).contains(lpos))
-				)
-				.findFirst()
-				.map(part ->
-				{
-					if(part.getValue().getMainPart() == part.getKey())
-						return part;
-					return Map.entry(part.getValue().getMainPart(), part.getValue());
-				});
+		            .stream()
+		            .filter(e -> e.getValue()
+		                          .getShape()
+		                          .toAabbs()
+		                          .stream()
+		                          .anyMatch(a -> a.inflate(0.0000001D).contains(lpos))
+					)
+		            .findFirst()
+		            .map(part ->
+					{
+						if(part.getValue().getMainPart() == part.getKey())
+							return part;
+						return Map.entry(part.getValue().getMainPart(), part.getValue());
+					});
 	}
 	
 	public Level level()

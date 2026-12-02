@@ -1,17 +1,15 @@
-buildscript {
-    dependencies {
-        classpath "gradle.plugin.com.matthewprenger:CurseGradle:1.4.+"
-    }
-}
+import java.nio.file.Files
 
 plugins {
     id "com.modrinth.minotaur" version "2.+"
-    id 'net.neoforged.gradle.userdev' version '7.0.142'
+    id 'net.neoforged.gradle.userdev' version '7.0.145'
+    id "se.bjurr.gitchangelog.git-changelog-gradle-plugin" version "2.5.2"
+
+    id "net.darkhax.curseforgegradle" version "1.1.25"
 }
 
 apply plugin: 'idea'
 apply plugin: 'maven-publish'
-apply plugin: 'com.matthewprenger.cursegradle'
 
 ext.configFile = file("build.txt")
 configFile.withReader {
@@ -26,11 +24,23 @@ configFile.withReader {
 version = config.mod_version
 group = config.maven_group
 base {
-    archivesName = "${config.archive_name}-${config.mc_version}"
+    archivesName = "${config.archive_name}-${mc_version}"
 }
+
+apply from: 'https://gist.githubusercontent.com/Zeitheron/87837915297915ef927f4fdbc47c72b0/raw/JarSign-NeoGradle.gradle'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
+
+configurations.all {
+    def owasm = "9.10.1"
+    resolutionStrategy {
+        force "org.ow2.asm:asm-analysis:$owasm"
+        force "org.ow2.asm:asm:$owasm"
+        force "org.ow2.asm:asm-tree:$owasm"
+        force "org.ow2.asm:asm-util:$owasm"
+    }
+}
 
 minecraft {
     accessTransformers {
@@ -88,101 +98,41 @@ repositories {
             includeGroupByRegex "mezz\\.jei.*"
         }
     }
-    flatDir { dirs "libraries/${config.mc_version}/all" }
-    flatDir { dirs "libraries/${config.mc_version}/classpathOnly" }
-    flatDir { dirs "libraries/${config.mc_version}/runtimeOnly" }
-    flatDir { dirs "libraries/embedded" }
+    maven {
+        // location of a maven mirror for JEI files, as a fallback
+        name = "ModMaven"
+        url = "https://modmaven.dev"
+    }
 }
 
 dependencies {
-    implementation "net.neoforged:neoforge:${config.forge_version}"
+    implementation "net.neoforged:neoforge:${forge_version}"
 
     ////// UTILITY STUFF //////
-    compileOnly 'org.projectlombok:lombok:1.18.30'
-    annotationProcessor 'org.projectlombok:lombok:1.18.30'
+    compileOnly "org.projectlombok:lombok:$lombok"
+    annotationProcessor "org.projectlombok:lombok:$lombok"
     ///////////////////////////
 
     if (hasConfig("hl_version") && !config.hl_version.isEmpty()) {
-        implementation "org.zeith.hammerlib:HammerLib-${config.mc_version}:${config.hl_version}"
+        implementation "org.zeith.hammerlib:HammerLib-${mc_version}:${config.hl_version}"
     }
 	
     if (hasConfig("hammeranims_version") && !config.hammeranims_version.isEmpty()) {
-        implementation "org.zeith.hammeranims:HammerAnimations-${config.mc_version}:${config.hammeranims_version}"
+        implementation "org.zeith.hammeranims:HammerAnimations-${mc_version}:${config.hammeranims_version}"
     }
 
     if (hasConfig("jei_version") && !config.jei_version.isEmpty()) {
-        compileOnly "mezz.jei:jei-${config.mc_version}-common-api:${config.jei_version}"
-        compileOnly "mezz.jei:jei-${config.mc_version}-neoforge-api:${config.jei_version}"
-        runtimeOnly "mezz.jei:jei-${config.mc_version}-neoforge:${config.jei_version}"
+        compileOnly "mezz.jei:jei-${mc_version}-common-api:${config.jei_version}"
+        compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${config.jei_version}"
+        runtimeOnly "mezz.jei:jei-${mc_version}-neoforge:${config.jei_version}"
     }
-
-    def libraries = new File(file("libraries"), "${config.mc_version}")
-    if (!libraries.isDirectory()) libraries.mkdirs()
-
-    def libDir = new File(libraries, "all");
-    if (libDir.isDirectory()) {
-        libDir.eachFile { file ->
-            def splitPos = file.name.lastIndexOf("-")
-            def modartifact = file.name.substring(0, splitPos)
-            def modversion = file.name.substring(splitPos + 1, file.name.length() - 4)
-            dependencies {
-                implementation(project.dependencies.create("_all:$modartifact:$modversion") {
-                    transitive = false
-                })
-            }
-        }
-    } else libDir.mkdir();
-
-    libDir = new File(libraries, "classpathOnly");
-    if (libDir.isDirectory()) {
-        libDir.eachFile { file ->
-            def splitPos = file.name.lastIndexOf("-")
-            def modartifact = file.name.substring(0, splitPos)
-            def modversion = file.name.substring(splitPos + 1, file.name.length() - 4)
-            dependencies {
-                compileOnly(project.dependencies.create("_classpath:$modartifact:$modversion") {
-                    transitive = false
-                })
-            }
-        }
-    } else libDir.mkdir();
-
-    libDir = new File(libraries, "runtimeOnly");
-    if (libDir.isDirectory()) {
-        libDir.eachFile { file ->
-            def splitPos = file.name.lastIndexOf("-")
-            def modartifact = file.name.substring(0, splitPos)
-            def modversion = file.name.substring(splitPos + 1, file.name.length() - 4)
-            dependencies {
-                runtimeOnly(project.dependencies.create("_runtime:$modartifact:$modversion") {
-                    transitive = false
-                })
-            }
-        }
-    } else libDir.mkdir();
-
-    libDir = new File(file("libraries"), "embedded");
-    if (libDir.isDirectory()) {
-        libDir.eachFile { file ->
-            def splitPos = file.name.lastIndexOf("-")
-            def modartifact = file.name.substring(0, splitPos)
-            def modversion = file.name.substring(splitPos + 1, file.name.length() - 4)
-            def modreference = "lib:$modartifact:$modversion"
-
-            dependencies {
-                implementation project.dependencies.create(modreference) {
-                    transitive = false
-                }
-            }
-        }
-    } else libDir.mkdir();
 }
 
 def resourceTargets = ['META-INF/neoforge.mods.toml', 'pack.mcmeta']
 def replaceProperties = [
-        minecraft_version: config.mc_version, minecraft_version_range: config.mc_range,
-        forge_version    : "${config.mc_version}-${config.forge_version}", forge_version_range: config.forge_range, javafml_range: config.javafml_range,
-        mod_id           : config.mod_id, mod_name: config.mod_name, mod_license: config.mod_license, mod_version: config.mod_version,
+        minecraft_version: mc_version, minecraft_version_range: mc_range,
+        forge_version    : "${mc_version}-${forge_version}", forge_version_range: forge_range, javafml_range: javafml_range,
+        mod_id           : config.mod_id, mod_name: config.mod_name, mod_version: config.mod_version,
         mod_authors      : config.mod_authors, mod_description: config.mod_description,
         hl_version       : config.hl_version, modrinth_project: config.modrinth_project,
         issue_tracker_url: config.issue_tracker_url, mod_credits: config.mod_credits
@@ -242,7 +192,7 @@ modrinth {
     versionNumber = config.mod_version
     versionType = config.release_type
     uploadFile = jar
-    gameVersions = [config.mc_version]
+    gameVersions = [mc_version]
     dependencies {
         def mods = config.required_mods.split(";")
         if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
@@ -298,133 +248,95 @@ modrinth {
     }
 }
 
-curseforge {
-    apiKey = System.env.CURSEFORGE_TOKEN != null ? System.env.CURSEFORGE_TOKEN : "NONE"
-    project {
-        id = config.cf_project
-        changelogType = 'html'
-        changelog = ""
-        releaseType = config.release_type
-        addGameVersion config.mc_version
-        addGameVersion "NeoForge"
-        mainArtifact(jar) {
-            displayName = "[${config.mc_version}] ${config.mod_name} - ${config.mod_version}"
-        }
-
-        def reqDeps = new ArrayList()
-        def optDeps = new ArrayList()
-        def incompat = new ArrayList()
-        def embLibs = new ArrayList()
-
-        def mods = config.required_mods.split(";")
-        if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
-            for (final def one in mods) {
-                if (one.isBlank()) continue
-                if (one.startsWith("@")) {
-                    def pars = one.substring(1).split(":", 2)
-                    if (pars[0].equalsIgnoreCase("c")) {
-                        reqDeps.add pars[1].trim()
-                    }
-                } else
-                    reqDeps.add one.trim()
-            }
-
-        mods = config.optional_mods.split(";")
-        if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
-            for (final def one in mods) {
-                if (one.isBlank()) continue
-                if (one.startsWith("@")) {
-                    def pars = one.substring(1).split(":", 2)
-                    if (pars[0].equalsIgnoreCase("c")) {
-                        optDeps.add pars[1].trim()
-                    }
-                } else
-                    optDeps.add one.trim()
-            }
-
-        mods = config.incompatible_mods.split(";")
-        if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
-            for (final def one in mods) {
-                if (one.isBlank()) continue
-                if (one.startsWith("@")) {
-                    def pars = one.substring(1).split(":", 2)
-                    if (pars[0].equalsIgnoreCase("c")) {
-                        incompat.add pars[1].trim()
-                    }
-                } else
-                    incompat.add one.trim()
-            }
-
-        mods = config.embedded_mods.split(";")
-        if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
-            for (final def one in mods) {
-                if (one.isBlank()) continue
-                if (one.startsWith("@")) {
-                    def pars = one.substring(1).split(":", 2)
-                    if (pars[0].equalsIgnoreCase("c")) {
-                        embLibs.add pars[1].trim()
-                    }
-                } else
-                    embLibs.add one.trim()
-            }
-
-        if (reqDeps.size() > 0 || optDeps.size() > 0 || incompat.size() > 0 || embLibs.size() > 0) {
-            relations {
-                reqDeps.each { dep ->
-                    requiredDependency dep
-                }
-                optDeps.each { dep ->
-                    optionalDependency dep
-                }
-                incompat.each { dep ->
-                    incompatible dep
-                }
-                embLibs.each { dep ->
-                    embeddedLibrary dep
-                }
-            }
-        }
-    }
-}
-
-import net.neoforged.gradle.common.tasks.PotentiallySignJar
-
-task signJar(type: PotentiallySignJar, dependsOn: jar) {
+tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge) {
     onlyIf {
-        System.env.MC_KS_PASS != null
+        System.env.CURSEFORGE_TOKEN != null
     }
-    keyStore = System.env.MC_KS_PATH
-    alias = System.env.MC_KS_ALIAS
-    storePass = System.env.MC_KS_PASS
-    keyPass = System.env.MC_KS_PASS
-    input = jar.archiveFile
+
+    apiToken = System.env.CURSEFORGE_TOKEN != null ? System.env.CURSEFORGE_TOKEN : "NONE"
+
+    // Defines the output of the jar task as the file to upload. This returns
+    // an UploadArtifact that can be used to configure things like versions and
+    // the changelog.
+    def mainFile = upload(config.cf_project, jar)
+    mainFile.addGameVersion(mc_version)
+    mainFile.addGameVersion('NeoForge')
+    mainFile.releaseType = config.release_type
+    mainFile.changelog = file("CHANGELOG.md")
+    mainFile.changelogType = "markdown"
+    mainFile.displayName = "[${mc_version}] ${config.mod_name} - ${config.mod_version}"
+    mainFile.addEnvironment("Client", "Server")
+
+    def mods = config.required_mods.split(";")
+    if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
+        for (final def one in mods) {
+            if (one.isBlank()) continue
+            if (one.startsWith("@")) {
+                def pars = one.substring(1).split(":", 2)
+                if (pars[0].equalsIgnoreCase("c")) {
+                    mainFile.addRequirement pars[1].trim()
+                }
+            } else
+                mainFile.addRequirement one.trim()
+        }
+
+    mods = config.optional_mods.split(";")
+    if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
+        for (final def one in mods) {
+            if (one.isBlank()) continue
+            if (one.startsWith("@")) {
+                def pars = one.substring(1).split(":", 2)
+                if (pars[0].equalsIgnoreCase("c")) {
+                    mainFile.addOptional pars[1].trim()
+                }
+            } else
+                mainFile.addOptional one.trim()
+        }
+
+    mods = config.incompatible_mods.split(";")
+    if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
+        for (final def one in mods) {
+            if (one.isBlank()) continue
+            if (one.startsWith("@")) {
+                def pars = one.substring(1).split(":", 2)
+                if (pars[0].equalsIgnoreCase("c")) {
+                    mainFile.addIncompatibility pars[1].trim()
+                }
+            } else
+                mainFile.addIncompatibility one.trim()
+        }
+
+    mods = config.embedded_mods.split(";")
+    if (mods.length > 0 && (mods.length > 1 || !mods[0].isEmpty()))
+        for (final def one in mods) {
+            if (one.isBlank()) continue
+            if (one.startsWith("@")) {
+                def pars = one.substring(1).split(":", 2)
+                if (pars[0].equalsIgnoreCase("c")) {
+                    mainFile.addEmbedded pars[1].trim()
+                }
+            } else
+                mainFile.addEmbedded one.trim()
+        }
 }
 
-task placeSignedJar {
-    doLast {
-        def resF = signJar.output.get().asFile
-        def af = jar.archiveFile.get().asFile
-        af.delete()
-        resF.renameTo(af)
-    }
+task generateChangelog(type: se.bjurr.gitchangelog.plugin.gradle.GitChangelogTask) {
+    group = "git changelog"
+    if (config.last_git_commit != null && !config.last_git_commit.isEmpty()) fromRevision = config.last_git_commit
+    templateContent = """
+Changelog:
+
+{{#tags}}
+  {{#commits}}
+- {{messageTitle}} ([{{hash}}](https://github.com/{{ownerName}}/{{repoName}}/commit/{{hash}})) by {{authorName}}
+  {{/commits}}
+{{/tags}}
+"""
 }
-
-signJar.finalizedBy('placeSignedJar')
-
-def reobfFile = jar.archiveFile.get().asFile
-def reobfArtifact = artifacts.add('default', reobfFile) {
-    type 'jar'
-    builtBy 'signJar'
-}
-
-jar.finalizedBy('signJar')
-publish.dependsOn('signJar')
-
-build.dependsOn signJar
 
 tasks.register('buildAndUploadMod') {
     group = "upload"
-    dependsOn "curseforge${config.cf_project}", 'modrinth'
+    dependsOn "curseforge", 'modrinth'
 
     doLast {
         println "Upload complete."
@@ -432,8 +344,11 @@ tasks.register('buildAndUploadMod') {
 }
 
 afterEvaluate {
-    if (!config.maven_url.isEmpty()) {
-        tasks["curseforge${config.cf_project}"].dependsOn.add(publish)
+    tasks["curseforge"].dependsOn.add(generateChangelog)
+    tasks["modrinth"].dependsOn.add(generateChangelog)
+
+    if (System.env.MAVEN_URL != null && !System.env.MAVEN_URL.isEmpty()) {
+        tasks["curseforge"].dependsOn.add(publish)
         tasks["modrinth"].dependsOn.add(publish)
     }
 }
@@ -442,13 +357,13 @@ publishing {
     publications {
         register('mavenJava', MavenPublication) {
             from components.java
-            it.artifactId = config.archive_name + "-" + config.mc_version
+            it.artifactId = config.archive_name + "-" + mc_version
             it.artifact srcJar
         }
     }
     repositories {
         maven {
-            url config.maven_url
+            url System.env.MAVEN_URL
         }
     }
 }
@@ -456,8 +371,6 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
-
-import java.nio.file.Files
 
 def incrementBuild = {
     if (!hasConfig("build_candidate") || !Boolean.parseBoolean(config.build_candidate)) {
@@ -470,6 +383,24 @@ def incrementBuild = {
                 def newVersion = version.substring(0, dot)
                 def lastOne = Integer.parseInt(version.substring(dot)) + 1
                 return "mod_version=" + newVersion + lastOne
+            }
+            if (ln.startsWith("last_git_commit")) {
+                def lastCommit = ln.split("=", 2)[1]
+                def truncated = se.bjurr.gitchangelog.api.GitChangelogApi.gitChangelogApiBuilder()
+                        .withFromRevision(lastCommit)
+                        .withFromRepo(projectDir)
+                        .withTemplateContent("""
+{{#tags}}
+{{#commits}}
+[START]{{hash}}[END]
+{{/commits}}
+{{/tags}}
+""").render()
+
+                def found = truncated.indexOf("[START]")
+                def endIdx = truncated.indexOf("[END]", found)
+                if (found == -1 || endIdx == -1) return ln
+                return "last_git_commit=" + truncated.substring(found + 7, endIdx)
             }
             return ln
         }
